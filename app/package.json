@@ -1,0 +1,13 @@
+{
+  "name": "mini-api-devops",
+  "version": "1.0.0",
+  "description": "Mini API pour projet DevOps",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "build": "echo 'Build completed!'"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

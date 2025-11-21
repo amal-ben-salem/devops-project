@@ -1,0 +1,70 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Setup') {
+            steps {
+                sh 'node --version || true'
+                sh 'npm --version || true'
+            }
+        }
+
+        stage('Build') {
+            parallel {
+                stage('Node 18') {
+                    agent {
+                        docker { image 'node:18' }
+                    }
+                    steps {
+                        sh 'cd app && npm install --production'
+                    }
+                }
+                stage('Node 20') {
+                    agent {
+                        docker { image 'node:20' }
+                    }
+                    steps {
+                        sh 'cd app && npm install --production'
+                    }
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t mini-api:dev-${BUILD_ID} .'
+            }
+        }
+
+        stage('Run Container') {
+            steps {
+                sh 'docker run -d --name mini-api-dev -p 3000:3000 mini-api:dev-${BUILD_ID}'
+            }
+        }
+
+        stage('Smoke Test') {
+            steps {
+                sh './smoke.sh'
+            }
+        }
+
+        stage('Archive Artifacts') {
+            steps {
+                archiveArtifacts artifacts: '**/*', fingerprint: true
+            }
+        }
+
+        stage('Cleanup') {
+            steps {
+                sh 'docker rm -f mini-api-dev || true'
+                sh 'docker rmi mini-api:dev-${BUILD_ID} || true'
+            }
+        }
+    }
+}
